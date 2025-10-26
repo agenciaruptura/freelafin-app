@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FreelaFin AI - Protótipo Pessoal</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Mulish:wght@400;600;700;800&display=swap" rel="stylesheet">
+    
+    <link rel="manifest" href="manifest.json">
+    <meta name="theme-color" content="#f9fafb">
+    
+    <style>
+        body {
+            font-family: 'Mulish', sans-serif;
+        }
+        .page {
+            display: none;
+        /* Altura calculada para permitir scroll interno sem afetar a barra de navegação */
+            height: calc(100vh - 128px);
+            overflow-y: auto;
+        }
+        .page.active {
+            display: block;
+        }
+        .chart-container {
+            position: relative;
+            width: 100%; 
+            max-width: 400px; 
+            margin-left: auto; 
+            margin-right: auto; 
+            height: 250px; 
+            max-height: 250px;
+        }
+        .chart-container-bar {
+            position: relative;
+            width: 100%; 
+            max-width: 600px; 
+            margin-left: auto; 
+            margin-right: auto; 
+            height: 300px; 
+            max-height: 300px;
+        }
+        .chart-container-line {
+            position: relative;
+            width: 100%; 
+            max-width: 600px; 
+            margin-left: auto; 
+            margin-right: auto; 
+            height: 300px; 
+            max-height: 300px;
+        }
+        /* Estilos do Chat AI removidos */
+        .nav-btn .icon {
+            font-size: 1.5rem;
+            line-height: 1.5rem;
+            margin-bottom: -2px;
+        }
+        /* Helper para inputs de % na config */
+        .config-percent-input {
+            width: 4.5rem;
+            padding: 0.25rem 0.5rem;
+            border-radius: 0.375rem;
+            border: 1px solid #D1D5DB;
+            text-align: right;
+        }
+        /* Mensagem de validação de porcentagem */
+        .percent-total {
+            text-align: right;
+            font-size: 0.875rem;
+            font-weight: 600;
+            margin-top: 0.25rem;
+        }
+        .percent-total.invalid {
+            color: #EF4444;
+            /* text-red-500 */
+        }
+    </style>
+</head>
+<body class="bg-gray-100">
+
+    <div class="max-w-md mx-auto bg-gray-50 min-h-screen shadow-lg relative pb-24 overflow-x-hidden">
+
+        <header class="p-4 flex justify-between items-center bg-white border-b border-gray-200 sticky top-0 z-10">
+            <div>
+                <h1 class="text-xl font-bold text-gray-800" id="header-title">Olá, Usuário</h1>
+                <p class="text-sm text-gray-500" id="header-subtitle">Seu resumo financeiro</p>
+            </div>
+            <div class="text-right">
+                <label for="fase-toggle" class="block text-xs font-semibold text-gray-600 mb-1">Fase Atual</label>
+                <select id="fase-toggle" class="text-sm font-bold text-blue-600 bg-blue-50 border border-blue-200 rounded-lg p-1.5 focus:outline-none focus:ring-2 focus:ring-blue-400">
+                    <option value="sobrevivencia">Sobrevivência</option>
+                    <option value="crescimento">Crescimento</option>
+                </select>
+            </div>
+        </header>
+
+        <main id="page-dashboard" class="page active p-4 space-y-6">
+            <section id="dashboard-summary" class="text-center">
+                <p class="text-sm text-gray-500">Entrada Total (Este Mês)</p>
+                <h2 id="summary-total" class="text-4xl font-extrabold text-gray-900 my-1">R$ 0,00</h2>
+                <div class="flex justify-center gap-4 mt-2">
+                    <div>
+                        <span class="text-xs text-green-600 font-semibold bg-green-100 px-2 py-0.5 rounded-full">Sobra Est.</span>
+                        <p id="summary-sobra" class="font-semibold text-gray-700">R$ 0,00</p>
+                    </div>
+                    <div>
+                        <span class="text-xs text-red-600 font-semibold bg-red-100 px-2 py-0.5 rounded-full">Custos Fixos</span>
+                        <p id="summary-custos" class="font-semibold text-gray-700">R$ 0,00</p>
+                    </div>
+                </div>
+            </section>
+
+            <section class="bg-white p-4 rounded-xl shadow-sm">
+                <h3 class="text-lg font-bold text-gray-800 mb-3">Distribuição Atual (Envelopes)</h3>
+                <div class="chart-container">
+                    <canvas id="distributionChart"></canvas>
+                </div>
+                <div id="distribution-legend" class="mt-4 space-y-2">
+                    <p id="distribution-placeholder" class="text-center text-sm text-gray-500">Adicione uma receita para ver a distribuição.</p>
+                </div>
+            </section>
+
+            <section id="ai-insight-section" class="bg-blue-50 border border-blue-200 p-4 rounded-xl shadow-sm">
+                <h3 class="text-lg font-bold text-blue-800 mb-3 flex items-center">
+                    <span class="text-xl mr-2">💡</span> Insights da IA
+                </h3>
+                <ul id="ai-insight-list" class="space-y-2 list-disc list-inside text-sm text-blue-700">
+                    <li>Configure seus custos e metas na aba "Config." para começar.</li>
+                </ul>
+            </section>
+            
+            <section class="bg-white p-4 rounded-xl shadow-sm">
+                <h3 class="text-lg font-bold text-gray-800 mb-3">Minhas Metas</h3>
+                <div id="dashboard-goals-list" class="space-y-4">
+                    <p id="goals-placeholder" class="text-center text-sm text-gray-500">Defina suas metas na aba "Config.".</p>
+                </div>
+            </section>
+        </main>
+
+        <main id="page-metas" class="page p-4 space-y-6">
+            <section class="bg-white p-4 rounded-xl shadow-sm">
+                <h3 class="text-lg font-bold text-gray-800 mb-3">Reserva de Emergência</h3>
+                <div id="meta-reserva-detalhe">
+                    <p class="text-center text-sm text-gray-500">Defina seus custos fixos na aba "Config.".</p>
+                </div>
+            </section>
+            
+            <section class="bg-white p-4 rounded-xl shadow-sm">
+                <h3 class="text-lg font-bold text-gray-800 mb-3" id="meta-invest-title">Minha Meta</h3>
+                <div id="meta-invest-detalhe">
+                    <p class="text-center text-sm text-gray-500">Defina sua meta na aba "Config.".</p>
+                </div>
+            </section>
+            
+            <section class="bg-white p-4 rounded-xl shadow-sm">
+                <h3 class="text-lg font-bold text-gray-800 mb-3">Previsão de Metas</h3>
+                <p class="text-sm text-gray-600 mb-2">Projeção de receita e tempo para meta (baseado na média de <span id="forecast-avg-revenue" class="font-semibold">R$ 0,00</span>).</p>
+                <div id="forecast-time-to-goal" class="text-center bg-gray-100 p-3 rounded-lg mb-4">
+                    <span class="text-sm text-gray-600">Tempo Estimado (Cenário Realista)</span>
+                    <p class="text-xl font-bold text-blue-600">-- meses</p>
+                </div>
+                <div class="chart-container-line">
+                    <canvas id="forecastChart"></canvas>
+                </div>
+            </section>
+
+            <section class="bg-white p-4 rounded-xl shadow-sm">
+                <h3 class="text-lg font-bold text-gray-800 mb-3">Simulação</h3>
+                <p class="text-sm text-gray-600 mb-2">Se eu ganhar o valor abaixo na minha fase atual (<span id="sim-fase" class="font-semibold"></span>):</p>
+                <input id="simulation-slider" type="range" min="0" max="15000" step="100" value="5000" class="w-full h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer">
+                <p class="text-center font-bold text-xl text-blue-600 my-2" id="simulation-slider-value">R$ 5.000,00</p>
+                <div id="simulation-results" class="text-sm text-gray-700 bg-gray-100 p-3 rounded-lg space-y-1">
+                    </div>
+            </section>
+            
+            <section class="bg-white p-4 rounded-xl shadow-sm">
+                <h3 class="text-lg font-bold text-gray-800 mb-3">Comparativo Mensal (Receita)</h3>
+                <div class="chart-container-bar">
+                    <canvas id="monthlyComparisonChart"></canvas>
+                </div>
+            </section>
+        </main>
+
+        <main id="page-historico" class="page p-4 space-y-4">
+            <div class="flex justify-between items-center">
+                <h2 class="text-xl font-bold text-gray-800">Histórico de Receitas</h2>
+                <button id="export-csv-btn" class="px-3 py-1.5 bg-green-600 text-white text-sm font-semibold rounded-lg hover:bg-green-700 disabled:opacity-50" disabled>Exportar CSV</button>
+            </div>
+            <div id="historico-list" class="bg-white rounded-xl shadow-sm overflow-hidden">
+                <p id="historico-placeholder" class="p-4 text-gray-500 text-center">Nenhuma receita registrada ainda.</p>
+                </div>
+        </main>
+        
+        <main id="page-config" class="page p-4 space-y-6">
+            <h2 class="text-xl font-bold text-gray-800">Configurações</h2>
+            
+            <section class="bg-white p-4 rounded-xl shadow-sm">
+                <h3 class="text-lg font-bold text-gray-800 mb-3">Custos Fixos Mensais</h3>
+                <div class="space-y-2 mb-3">
+                    <label class="block">
+                        <span class="text-sm font-semibold text-gray-600">Custo Fixo Total (Calculado)</span>
+                        <input type="text" id="config-custo-total" class="w-full mt-1 px-4 py-2 bg-gray-100 border border-gray-300 rounded-lg" value="R$ 0,00" readonly>
+                    </label>
+                </div>
+                <div id="config-custos-list" class="space-y-2 mb-3 max-h-40 overflow-y-auto">
+                    <p id="custos-placeholder" class="text-center text-sm text-gray-500">Nenhum custo adicionado.</p>
+                </div>
+                <form id="form-add-custo" class="flex gap-2">
+                    <input type="text" id="input-custo-nome" placeholder="Nome do Custo (ex: Internet)" class="w-2/3 px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500" required>
+                    <input type="number" id="input-custo-valor" placeholder="Valor" step="0.01" min="0" class="w-1/3 px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500" required>
+                    <button type="submit" class="p-2 w-12 bg-blue-600 text-white rounded-lg hover:bg-blue-700 font-bold">+</button>
+                </form>
+            </section>
+
+            <section class="bg-white p-4 rounded-xl shadow-sm">
+                <h3 class="text-lg font-bold text-gray-800 mb-3">Metas Financeiras</h3>
+                <div class="space-y-3">
+                    <label class="block">
+                        <span class="text-sm font-semibold text-gray-600">Meta Reserva (meses de custo fixo)</span>
+                        <input type="number" id="config-meta-reserva-meses" class="w-full mt-1 px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500" value="6" step="1" min="0">
+                    </label>
+                    <hr>
+                    <h4 class="text-md font-semibold text-gray-700">Meta de Investimento Principal</h4>
+                    <label class="block">
+                        <span class="text-sm font-semibold text-gray-600">Nome da Meta (ex: Impressora 3D)</span>
+                        <input type="text" id="config-meta-invest-nome" class="w-full mt-1 px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500" placeholder="Ex: Impressora 3D">
+                    </label>
+                    <label class="block">
+                        <span class="text-sm font-semibold text-gray-600">Valor Alvo (R$)</span>
+                        <input type="number" id="config-meta-invest-valor" class="w-full mt-1 px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500" placeholder="6000" step="0.01" min="0">
+                    </label>
+                </div>
+            </section>
+
+            <section class="bg-white p-4 rounded-xl shadow-sm">
+                <h3 class="text-lg font-bold text-gray-800 mb-3">Fases de Distribuição (%)</h3>
+                <div class="mb-4 p-3 bg-gray-50 rounded-lg">
+                    <h4 class="text-md font-semibold text-gray-700 mb-2">Fase Sobrevivência</h4>
+                    <div class="flex justify-between items-center"><label class="font-semibold">Reserva:</label> <input type="number" id="config-fase-sobre-reserva" class="config-percent-input config-fase-input" data-fase="sobrevivencia" min="0" max="100"></div>
+                    <div class="flex justify-between items-center mt-1"><label class="font-semibold">Pessoal:</label> <input type="number" id="config-fase-sobre-pessoal" class="config-percent-input config-fase-input" data-fase="sobrevivencia" min="0" max="100"></div>
+                    <div class="flex justify-between items-center mt-1"><label class="font-semibold">Investimento:</label> <input type="number" id="config-fase-sobre-invest" class="config-percent-input config-fase-input" data-fase="sobrevivencia" min="0" max="100"></div>
+                    <p id="total-sobrevivencia" class="percent-total">Total: 100%</p>
+                </div>
+                <div class="p-3 bg-gray-50 rounded-lg">
+                    <h4 class="text-md font-semibold text-gray-700 mb-2">Fase Crescimento</h4>
+                    <div class="flex justify-between items-center"><label class="font-semibold">Reserva:</label> <input type="number" id="config-fase-cresc-reserva" class="config-percent-input config-fase-input" data-fase="crescimento" min="0" max="100"></div>
+                    <div class="flex justify-between items-center mt-1"><label class="font-semibold">Pessoal:</label> <input type="number" id="config-fase-cresc-pessoal" class="config-percent-input config-fase-input" data-fase="crescimento" min="0" max="100"></div>
+                    <div class="flex justify-between items-center mt-1"><label class="font-semibold">Investimento:</label> <input type="number" id="config-fase-cresc-invest" class="config-percent-input config-fase-input" data-fase="crescimento" min="0" max="100"></div>
+                    <p id="total-crescimento" class="percent-total">Total: 100%</p>
+                </div>
+            </section>
+
+            <section class="bg-white p-4 rounded-xl shadow-sm">
+                <h3 class="text-lg font-bold text-gray-800 mb-3">Ações</h3>
+                <button id="reset-defaults-btn" class="w-full px-4 py-2 bg-red-600 text-white font-semibold rounded-lg hover:bg-red-700">Restaurar Padrões</button>
+                <p class="text-xs text-gray-500 mt-2">Atenção: Isso irá apagar todos os seus dados e restaurar as configurações iniciais.</p>
+            </section>
+        </main>
+
+        <button id="add-revenue-btn" class="fixed bottom-20 right-5 bg-blue-600 hover:bg-blue-700 text-white p-4 rounded-full shadow-lg z-20">
+            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="w-7 h-7">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
+            </svg>
+        </button>
+
+        <nav class="fixed bottom-0 left-0 right-0 max-w-md mx-auto bg-white border-t border-gray-200 flex justify-around p-2 z-20">
+            <button data-page="dashboard" class="nav-btn p-2 rounded-lg text-blue-600 bg-blue-50 w-1/4">
+                <div class="icon mx-auto">🏠</div>
+                <span class="text-xs font-semibold">Dashboard</span>
+            </button>
+            <button data-page="metas" class="nav-btn p-2 rounded-lg text-gray-500 hover:text-blue-600 hover:bg-blue-50 w-1/4">
+                <div class="icon mx-auto">📊</div>
+                <span class="text-xs font-semibold">Metas</span>
+            </button>
+            <button data-page="historico" class="nav-btn p-2 rounded-lg text-gray-500 hover:text-blue-600 hover:bg-blue-50 w-1/4">
+                <div class="icon mx-auto">🧾</div>
+                <span class="text-xs font-semibold">Histórico</span>
+            </button>
+            <button data-page="config" class="nav-btn p-2 rounded-lg text-gray-500 hover:text-blue-600 hover:bg-blue-50 w-1/4">
+                <div class="icon mx-auto">⚙️</div>
+                <span class="text-xs font-semibold">Config.</span>
+            </button>
+        </nav>
+    </div>
+
+    <div id="revenue-modal" class="fixed inset-0 bg-black bg-opacity-50 z-30 flex items-center justify-center p-4 hidden">
+        <div class="bg-white rounded-xl shadow-2xl p-6 w-full max-w-sm">
+            <h2 class="text-2xl font-bold text-gray-800 mb-4">Adicionar Receita</h2>
+            <form id="revenue-form" class="space-y-4">
+                <div>
+                    <label for="revenue-valor" class="block text-sm font-semibold text-gray-600 mb-1">Valor</label>
+                    <div class="relative">
+                        <span class="absolute inset-y-0 left-0 pl-3 flex items-center text-gray-500">R$</span>
+                        <input type="number" id="revenue-valor" step="0.01" min="0" class="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500" placeholder="0,00" required>
+                    </div>
+                </div>
+                <div>
+                    <label for="revenue-fonte" class="block text-sm font-semibold text-gray-600 mb-1">Fonte / Cliente</label>
+                    <input type="text" id="revenue-fonte" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500" placeholder="Ex: Cliente X" required>
+                </div>
+                <div>
+                    <label for="revenue-data" class="block text-sm font-semibold text-gray-600 mb-1">Data</label>
+                    <input type="date" id="revenue-data" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500" required>
+                </div>
+                <div class="flex justify-end gap-3 pt-2">
+                    <button type="button" id="modal-cancel-btn" class="px-4 py-2 bg-gray-100 text-gray-700 font-semibold rounded-lg hover:bg-gray-200">Cancelar</button>
+                    <button type="submit" class="px-4 py-2 bg-blue-600 text-white font-semibold rounded-lg hover:bg-blue-700">Salvar e Distribuir</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script src="js/state.js"></script>
+    <script src="js/ui.js"></script>
+    <script src="js/main.js"></script>
+
+</body>
+</html>
